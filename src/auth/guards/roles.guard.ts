@@ -26,17 +26,13 @@ export class RolesGuard implements CanActivate {
     const user = request.user;
 
     if (!user) {
-      throw new ForbiddenException('User not found in request');
-    }
-
-    if (user.role === Role.ADMIN) {
-      return true;
+      throw new ForbiddenException('User not authenticated');
     }
 
     if (requiredRoles.includes(user.role)) {
       return true;
     }
 
-    throw new ForbiddenException('Forbidden resource');
+    throw new ForbiddenException('Access denied');
   }
 }

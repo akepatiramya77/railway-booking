@@ -39,7 +39,6 @@ export class TicketsController {
     return this.service.bookTicket(body);
   }
 
-
   @Get('pnr/:pnr')
   @Roles(Role.USER, Role.ADMIN)
   @ApiOperation({ summary: 'Get ticket by PNR' })
@@ -47,7 +46,6 @@ export class TicketsController {
   getByPnr(@Param('pnr') pnr: string) {
     return this.service.getTicketByPnr(pnr);
   }
-
 
   @Post('cancel/:pnr')
   @Roles(Role.USER, Role.ADMIN)
@@ -57,19 +55,16 @@ export class TicketsController {
     return this.service.cancelTicket(pnr);
   }
 
-
   @Get('my-bookings')
   @Roles(Role.USER, Role.ADMIN)
   @ApiOperation({ summary: 'Get my bookings (paginated)' })
   @ApiQuery({ name: 'page', example: 1, required: false })
   @ApiQuery({ name: 'limit', example: 10, required: false })
   getMyBookings(
-    @Req() req: any,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
   ) {
     return this.service.getMyBookings(
-      req.user.userId,
       Number(page),
       Number(limit),
     );

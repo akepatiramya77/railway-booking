@@ -7,6 +7,13 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.enableCors({
+    origin: 'http://localhost:5173', // your React frontend
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -36,8 +43,8 @@ async function bootstrap() {
 
   await app.listen(4000);
 
-  console.log('🚀 Server running on http://localhost:4000');
-  console.log('📘 Swagger Docs at http://localhost:4000/api');
+  console.log(' Server running on http://localhost:4000');
+  console.log(' Swagger Docs at http://localhost:4000/api');
 }
 
 bootstrap();

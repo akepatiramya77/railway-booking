@@ -8,9 +8,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 
-import { TicketEntity } from './ticket.entity';
+import { TicketEntity, TicketStatus } from './ticket.entity';
 import { PassengerEntity } from '../passengers/passenger.entity';
 import { SeatAllocationEntity } from '../seat-allocation/seat-allocation.entity';
+import { BookTicketDto } from './dto/book-ticket.dto';
+
+import { PaymentsService } from '../payments/payments.service';
+import { InvoicesService } from '../invoices/invoices.service';
 
 @Injectable()
 export class TicketsService {
@@ -23,42 +27,28 @@ export class TicketsService {
 
     @InjectRepository(SeatAllocationEntity)
     private readonly allocationRepo: Repository<SeatAllocationEntity>,
+
+    private readonly paymentsService: PaymentsService,
+    private readonly invoicesService: InvoicesService,
   ) {}
 
- 
-  async bookTicket(data: {
-    seatAllocationId: number;
-    passenger: {
-      name: string;
-      age: number;
-      gender: string;
-    };
-  }) {
+  
+  async bookTicket(dto: BookTicketDto) {
     const allocation = await this.allocationRepo.findOne({
-      where: { allocationId: data.seatAllocationId },
+      where: { allocationId: dto.seatAllocationId },
       relations: ['seat', 'train'],
     });
 
-    if (!allocation) {
-      throw new NotFoundException('Seat allocation not found');
-    }
-
-    if (allocation.status !== 'AVAILABLE') {
+    if (!allocation || allocation.status !== 'AVAILABLE') {
       throw new BadRequestException('Seat not available');
     }
 
-    const paymentStatus: 'SUCCESS' = 'SUCCESS';
-
-    if (paymentStatus !== 'SUCCESS') {
-      throw new BadRequestException('Payment failed');
-    }
-
     const passenger = await this.passengerRepo.save(
-      this.passengerRepo.create(data.passenger),
+      this.passengerRepo.create(dto.passenger),
     );
 
-    allocation.status = 'BOOKED';
-    await this.allocationRepo.save(allocation);
+    const baseFare = 1000;
+    const addonFare = 0;
 
     const ticket = this.ticketRepo.create({
       pnr: randomUUID().slice(0, 8).toUpperCase(),
@@ -67,14 +57,24 @@ export class TicketsService {
       seat: allocation.seat,
       seatAllocation: allocation,
       passenger,
-      status: 'CONFIRMED',
-      paymentStatus: 'SUCCESS',
+      baseFare,
+      addonFare,
+      totalFare: baseFare + addonFare,
+      status: TicketStatus.CONFIRMED,
     });
 
-    return this.ticketRepo.save(ticket);
+    const savedTicket = await this.ticketRepo.save(ticket);
+
+    allocation.status = 'BOOKED';
+    await this.allocationRepo.save(allocation);
+
+    await this.paymentsService.createPayment(savedTicket);
+
+    await this.invoicesService.generateInvoice(savedTicket);
+
+    return savedTicket;
   }
 
- 
   async getTicketByPnr(pnr: string) {
     const ticket = await this.ticketRepo.findOne({
       where: { pnr },
@@ -88,7 +88,6 @@ export class TicketsService {
     return ticket;
   }
 
- 
   async cancelTicket(pnr: string) {
     const ticket = await this.ticketRepo.findOne({
       where: { pnr },
@@ -99,12 +98,11 @@ export class TicketsService {
       throw new NotFoundException('Ticket not found');
     }
 
-    if (ticket.status === 'CANCELLED') {
+    if (ticket.status === TicketStatus.CANCELLED) {
       throw new BadRequestException('Ticket already cancelled');
     }
 
-    ticket.status = 'CANCELLED';
-    ticket.paymentStatus = 'REFUNDED';
+    ticket.status = TicketStatus.CANCELLED;
 
     ticket.seatAllocation.status = 'AVAILABLE';
 
@@ -112,23 +110,17 @@ export class TicketsService {
     await this.ticketRepo.save(ticket);
 
     return {
-      message: 'Ticket cancelled and refunded successfully',
+      message: 'Ticket cancelled successfully',
       pnr: ticket.pnr,
     };
   }
 
- 
-  async getMyBookings(userId: number, page = 1, limit = 10) {
+  async getMyBookings(page = 1, limit = 10) {
     const [data, total] = await this.ticketRepo.findAndCount({
-      where: {
-        passenger: {
-          passengerId: userId,
-        },
-      },
-      relations: ['train', 'seat', 'seatAllocation', 'passenger'],
+      relations: ['train', 'seat', 'seatAllocation', 'passenger', 'payments'],
       skip: (page - 1) * limit,
       take: limit,
-      order: { travelDate: 'DESC' },
+      order: { createdAt: 'DESC' },
     });
 
     return {
@@ -138,4 +130,5 @@ export class TicketsService {
       data,
     };
   }
+
 }

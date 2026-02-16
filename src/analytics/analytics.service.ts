@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { TicketEntity } from '../tickets/ticket.entity';
+
+import { TicketEntity, TicketStatus } from '../tickets/ticket.entity';
+import { PaymentStatus } from '../payments/payment.entity';
 
 @Injectable()
 export class AnalyticsService {
@@ -14,23 +16,26 @@ export class AnalyticsService {
     const tickets = await this.ticketRepo.find({
       where: {
         train: { trainId },
-        status: 'CONFIRMED',
-        paymentStatus: 'SUCCESS',
+        status: TicketStatus.CONFIRMED,
       },
-      relations: ['train'],
+      relations: ['payments', 'train'],
     });
 
-    const totalTickets = tickets.length;
+    // Only count tickets with SUCCESS payment
+    const successfulTickets = tickets.filter(ticket =>
+      ticket.payments?.some(p => p.status === PaymentStatus.SUCCESS),
+    );
 
-    // Assuming each ticket has fixed price (example 1000)
-    const ticketPrice = 1000;
+    const totalTickets = successfulTickets.length;
 
-    const totalRevenue = totalTickets * ticketPrice;
+    const totalRevenue = successfulTickets.reduce(
+      (sum, ticket) => sum + Number(ticket.totalFare),
+      0,
+    );
 
     return {
       trainId,
       totalTickets,
-      ticketPrice,
       totalRevenue,
     };
   }

@@ -3,13 +3,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { APP_GUARD } from '@nestjs/core';
 
-/* Feature Modules */
 import { HealthModule } from './health/health.module';
-import { PackagesModule } from './packages/packages.module';
-import { AuditModule } from './audit/audit.module';
-import { AuditTestModule } from './audit/audit-test.module';
-import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+
+import { PackagesModule } from './packages/packages.module';
 import { StationsModule } from './stations/stations.module';
 import { RoutesModule } from './routes/routes.module';
 import { RouteStopsModule } from './route-stops/route-stops.module';
@@ -20,6 +18,12 @@ import { SeatAllocationModule } from './seat-allocation/seat-allocation.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PassengersModule } from './passengers/passengers.module';
+import { AuditModule } from './audit/audit.module';
+import { SchedulesModule } from './schedules/schedules.module';
+import { PriceComponentsModule } from './price-components/price-components.module';
+import { TicketAddonsModule } from './ticket-addons/ticket-addons.module';
+import { PaymentsModule } from './payments/payments.module';
+import { InvoicesModule } from './invoices/invoices.module';
 
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
@@ -46,10 +50,8 @@ import { RolesGuard } from './auth/guards/roles.guard';
     }),
 
     HealthModule,
-    AuditModule, 
-    AuditTestModule,
-    UsersModule,
     AuthModule,
+    UsersModule,
     PackagesModule,
     StationsModule,
     RoutesModule,
@@ -61,6 +63,13 @@ import { RolesGuard } from './auth/guards/roles.guard';
     TicketsModule,
     AnalyticsModule,
     PassengersModule,
+    AuditModule,
+    SchedulesModule,
+    PriceComponentsModule,
+    TicketAddonsModule,
+    PaymentsModule,
+    InvoicesModule,
+
   ],
 
   providers: [
@@ -68,7 +77,6 @@ import { RolesGuard } from './auth/guards/roles.guard';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
-
     {
       provide: APP_GUARD,
       useClass: RolesGuard,

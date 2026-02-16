@@ -4,13 +4,23 @@ import {
   Column,
   ManyToOne,
   JoinColumn,
+  OneToMany,
   DeleteDateColumn,
+  CreateDateColumn,
 } from 'typeorm';
 
 import { TrainEntity } from '../trains/train.entity';
 import { PassengerEntity } from '../passengers/passenger.entity';
 import { SeatAllocationEntity } from '../seat-allocation/seat-allocation.entity';
 import { SeatEntity } from '../seats/seat.entity';
+import { TicketAddonEntity } from '../ticket-addons/ticket-addon.entity';
+import { PaymentEntity } from '../payments/payment.entity';
+import { InvoiceEntity } from '../invoices/invoice.entity';
+
+export enum TicketStatus {
+  CONFIRMED = 'CONFIRMED',
+  CANCELLED = 'CANCELLED',
+}
 
 @Entity('ticket')
 export class TicketEntity {
@@ -39,14 +49,29 @@ export class TicketEntity {
   @JoinColumn({ name: 'seat_allocation_id' })
   seatAllocation: SeatAllocationEntity;
 
-  @Column({ default: 'CONFIRMED' })
-  status: 'CONFIRMED' | 'CANCELLED';
+  @OneToMany(() => TicketAddonEntity, addon => addon.ticket, { cascade: true })
+  addons: TicketAddonEntity[];
 
-  @Column({
-    type: 'varchar',
-    default: 'PENDING',
-  })
-  paymentStatus: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
+  @OneToMany(() => PaymentEntity, payment => payment.ticket)
+  payments: PaymentEntity[];
+
+  @OneToMany(() => InvoiceEntity, invoice => invoice.ticket)
+  invoices: InvoiceEntity[];
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  baseFare: number;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  addonFare: number;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  totalFare: number;
+
+  @Column({ type: 'enum', enum: TicketStatus })
+  status: TicketStatus;
+
+  @CreateDateColumn()
+  createdAt: Date;
 
   @DeleteDateColumn()
   deletedAt?: Date;

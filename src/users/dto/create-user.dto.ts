@@ -7,31 +7,28 @@ import {
   IsEnum,
 } from 'class-validator';
 
-export enum UserRole {
-  ADMIN = 'ADMIN',
-  AGENT = 'AGENT',
-  GUEST = 'GUEST',
-}
+import { Role } from '../../auth/enums/role.enum';
 
 export class CreateUserDto {
 
-  @ApiProperty({ example: 'ramya_sri' })
+  @ApiProperty({ example: 'ramya' })
   @IsString()
   @IsNotEmpty()
   username: string;
 
   @ApiProperty({ example: 'ramya@gmail.com' })
   @IsEmail()
-  @IsNotEmpty()
   email: string;
 
-  @ApiProperty({ example: 'StrongPassword123' })
+  @ApiProperty({ example: 'Password@123' })
   @IsString()
   @MinLength(6)
-  @IsNotEmpty()
   password: string;
 
-  @ApiProperty({ example: 'ADMIN', enum: UserRole })
-  @IsEnum(UserRole)
-  role: UserRole;
+  @ApiProperty({
+    enum: Role,
+    example: Role.AGENT,
+  })
+  @IsEnum(Role)
+  role: Role;
 }

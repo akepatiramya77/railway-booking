@@ -5,6 +5,8 @@ import {
   IsString,
   ValidateNested,
   Min,
+  IsOptional,
+  IsArray,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -18,7 +20,6 @@ class PassengerDto {
   @ApiProperty({ example: 21 })
   @IsInt()
   @Min(0)
-  @IsNotEmpty()
   age: number;
 
   @ApiProperty({ example: 'FEMALE' })
@@ -28,6 +29,7 @@ class PassengerDto {
 }
 
 export class BookTicketDto {
+  
 
   @ApiProperty({ example: 8 })
   @IsInt()
@@ -40,4 +42,9 @@ export class BookTicketDto {
   @Type(() => PassengerDto)
   @IsNotEmpty()
   passenger: PassengerDto;
+
+  @ApiProperty({ example: ['MEAL'], required: false })
+  @IsOptional()
+  @IsArray()
+  addOnCodes?: string[];
 }

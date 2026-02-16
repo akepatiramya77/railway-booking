@@ -1,10 +1,15 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+} from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 
 import { UserEntity } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
+import { Role } from '../auth/enums/role.enum';
 
 @Injectable()
 export class UsersService {
@@ -13,9 +18,14 @@ export class UsersService {
     private readonly userRepo: Repository<UserEntity>,
   ) {}
 
+ 
   async createUser(dto: CreateUserDto): Promise<UserEntity> {
+
     const existing = await this.userRepo.findOne({
-      where: [{ username: dto.username }, { email: dto.email }],
+      where: [
+        { username: dto.username },
+        { email: dto.email },
+      ],
     });
 
     if (existing) {
@@ -28,16 +38,25 @@ export class UsersService {
       username: dto.username,
       email: dto.email,
       passwordHash,
-      role: dto.role,
+      role: dto.role ?? Role.USER,   
       isActive: true,
     });
 
     return this.userRepo.save(user);
   }
-  async findAll() {
+
+  
+  async findAll(): Promise<Partial<UserEntity>[]> {
     return this.userRepo.find({
-      select: ['userId', 'username', 'email', 'role', 'isActive', 'createdAt'],
+      select: [
+        'userId',
+        'username',
+        'email',
+        'role',
+        'isActive',
+        'createdAt',
+      ],
+      order: { createdAt: 'DESC' },
     });
   }
-
 }

@@ -6,11 +6,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export enum UserRole {
-  ADMIN = 'ADMIN',
-  AGENT = 'AGENT',
-  GUEST = 'GUEST',
-}
+import { Role } from '../auth/enums/role.enum';
 
 @Entity({ name: 'users' })
 export class UserEntity {
@@ -24,15 +20,15 @@ export class UserEntity {
   @Column({ unique: true })
   email: string;
 
-  @Column({ name: 'password_hash', select: false })
+  @Column({ name: 'password_hash' })
   passwordHash: string;
 
   @Column({
     type: 'enum',
-    enum: UserRole,
-    default: UserRole.GUEST,
+    enum: Role,
+    default: Role.USER,
   })
-  role: UserRole;
+  role: Role;
 
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
